@@ -6,14 +6,14 @@ that target.
 
 ```toml
 [target.'cfg(os = "ios")'.dependencies]
-llvm.libcxx               = "22.1.8.3"
-llvm.compiler-rt-builtins = "22.1.8.5"
+llvm.libcxx               = "23.1.3"
+llvm.compiler-rt-builtins = "23.1.3"
 ```
 
-mcpp reports `c++-abi libc++ (llvm.libcxx@22.1.8.3, graph)`, links the program
+mcpp reports `c++-abi libc++ (llvm.libcxx@23.1.3, graph)`, links the program
 with `-nostdlib++`, and the artefact carries no reference to the system's
 `libc++.1.dylib`. The version is upstream's: every file under `llvm/` is
-byte-identical to `llvmorg-22.1.8` (`llvm/UPSTREAM-REV`). The fourth segment is
+byte-identical to `llvmorg-23.1.3` (`llvm/UPSTREAM-REV`). The fourth segment is
 the packaging revision, and it is written out in full because a bare
 requirement in mcpp is an exact pin rather than a caret.
 
@@ -45,7 +45,7 @@ SDK's libSystem on Apple platforms, glibc or musl on Linux.
 | --- | --- |
 | `llvm/libcxx`, `llvm/libcxxabi` | upstream, unmodified |
 | `llvm/libc/shared`, `llvm/libc/src/__support` | llvm-libc's floating-point utilities, which libc++'s `from_chars` includes |
-| `generated/__config_site` | libc++'s configure product, with the values the official 22.1.8 payload was built with |
+| `generated/__config_site` | libc++'s configure product, with the values the official 23.1.3 payload was built with |
 | `generated/__assertion_handler` | upstream's default handler, verbatim |
 | `generated/std.cppm`, `generated/std.compat.cppm` | the module sources, configured from upstream's templates |
 
@@ -64,13 +64,14 @@ carry none.
 
 ## The language level of its own sources
 
-libc++ 22 is written for C++23 and upstream compiles it at that level; its
-consumers may be at any level. `[package] standard = "c++23"` states this, and
-from mcpp 2026.9.15.2 the engine compiles this package's implementation units at
-c++23 while the std module stays at the consuming graph's level, so a program at
-`standard = "c++20"` imports `std` over this package. An engine before
-2026.9.15.2 compiles every unit at the graph's level, and a c++20 program then
-fails inside `src/filesystem/format_string.h` (`resize_and_overwrite`).
+libc++ 23 is written for C++26 and upstream compiles it at that level
+(`text_encoding.cpp` needs it; measured: -std=c++23 fails on `text_encoding`);
+its consumers may be at any level. `[package] standard = "c++26"` states this,
+and from mcpp 2026.9.15.2 the engine compiles this package's implementation
+units at c++26 while the std module stays at the consuming graph's level, so a
+program at `standard = "c++20"` imports `std` over this package. An engine
+before 2026.9.15.2 compiles every unit at the graph's level, and a c++20
+program fails at that older engine.
 
 ## A shared library above this package
 
